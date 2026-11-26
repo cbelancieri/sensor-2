@@ -3,7 +3,6 @@
 (() => {
   'use strict';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const numeroPedido = n => 'SC-' + String(n).padStart(6, '0');
   const chavePc = pc => String(pc || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
   const comparar = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true, sensitivity: 'base' });
 
@@ -93,19 +92,18 @@
       const grupos = agrupar(comPc, itens);
       if (aba.closed) return;
       const secoes = grupos.map(g => `<section><h2>P.C. ${esc(g.pc)}</h2>
-        <p class="meta">${g.pedidos.size} pedido(s) · ${g.linhas.length} item(ns) faltante(s)</p>
-        <table><thead><tr><th>Pedido</th><th>Apelido / projeto</th><th>Item</th><th>Descrição</th><th>Cód. fabricante</th><th>DV</th><th>Solicitado</th><th>Recebido</th><th>Faltante</th></tr></thead><tbody>
-        ${g.linhas.map(({ pedido, item, faltante }) => `<tr><td>${esc(numeroPedido(pedido.numero))}</td><td>${esc(pedido.apelido || '—')}</td><td>${esc(item.item)}</td><td>${esc(item.descricao)}</td><td>${esc(item.cod_fabricante || '—')}</td><td>${esc(item.dv || '—')}</td><td class="n">${esc(item.quantidade)}</td><td class="n">${esc(item.recebido)}</td><td class="n"><strong>${esc(faltante)}</strong></td></tr>`).join('')}
+        <table><thead><tr><th>Descrição</th><th>Cód. fabricante</th><th>DV</th><th>Solicitado</th><th>Recebido</th><th>Faltante</th></tr></thead><tbody>
+        ${g.linhas.map(({ item, faltante }) => `<tr><td>${esc(item.descricao)}</td><td>${esc(item.cod_fabricante || '—')}</td><td>${esc(item.dv || '—')}</td><td class="n">${esc(item.quantidade)}</td><td class="n">${esc(item.recebido)}</td><td class="n"><strong>${esc(faltante)}</strong></td></tr>`).join('')}
         </tbody></table></section>`).join('');
       const nota = semPc ? `<p class="meta">${semPc} pedido(s) parcial(is) sem P.C. não foram incluídos.</p>` : '';
       aba.document.open();
       aba.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Itens faltantes por P.C.</title><style>
-        *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;margin:28px;font-size:12px}
-        h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:26px 0 4px;color:#244c92}.meta{color:#64748b;line-height:1.6;margin:4px 0 10px}
-        button{border:0;border-radius:6px;padding:10px 16px;background:#2563eb;color:white;cursor:pointer;margin-bottom:18px}
-        table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #dbe1e8;padding:7px;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
-        th{background:#edf2fa;font-size:10.5px}.n{text-align:right;font-variant-numeric:tabular-nums}thead{display:table-header-group}tr{break-inside:avoid}
-        section{break-inside:auto;margin-bottom:12px}@page{size:A4 landscape;margin:10mm}@media print{body{margin:0}button{display:none}h2{break-after:avoid}}
+        *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;margin:18px;font-size:11px}
+        h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:14px 0 2px;color:#244c92}.meta{color:#64748b;font-size:10px;line-height:1.35;margin:2px 0 6px}
+        button{border:0;border-radius:6px;padding:8px 14px;background:#2563eb;color:white;cursor:pointer;margin-bottom:10px}
+        table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #dbe1e8;padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
+        th{background:#edf2fa;font-size:9.5px}.n{text-align:right;font-variant-numeric:tabular-nums}thead{display:table-header-group}tr{break-inside:avoid}
+        section{break-inside:avoid;margin-bottom:8px}@page{size:A4 landscape;margin:8mm}@media print{body{margin:0}button{display:none}h2{break-after:avoid}}
         </style></head><body><button id="imprimir" type="button">Imprimir / Salvar como PDF</button>
         <h1>Itens faltantes por P.C.</h1><p class="meta">SensorControl · Gerado em ${esc(new Date().toLocaleString('pt-BR'))}<br>Pedidos com situação “Recebido parcialmente” e P.C. informado.</p>${nota}
         ${secoes || '<p>Nenhum item faltante encontrado em pedidos parciais com P.C. informado.</p>'}</body></html>`);
