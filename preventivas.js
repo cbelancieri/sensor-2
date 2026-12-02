@@ -1216,20 +1216,27 @@ const PreventivasUI = (() => {
   // ============================================================
   // IMPRESSÃO INDIVIDUAL DA O.S. (Esqueleto MOD-1231-SP - image_877261.png)
   // ============================================================
-  function resolverItensDasIMs(imCodigosRaw) {
-    const codigos = String(imCodigosRaw || '')
-      .split(/[\/,;]+/)
-      .map(s => s.trim().toLowerCase())
-      .filter(Boolean);
+function resolverItensDasIMs(imCodigosRaw) {
+    const texto = String(imCodigosRaw || '').trim();
+    if (!texto) return [];
 
+    // Se for uma sequência numérica com hífen (ex: "3-6-28", "1-3-6", "6-40"),
+    // cada número separado por "-" é uma IM individual.
+    // Caso contenha letras (ex: "IM-003 / IM-006"), separa por "/", "," ou ";".
+    const codigos = /^[0-9\-\s/,;]+$/.test(texto) && !/[a-zA-Z]/.test(texto)
+      ? texto.split(/[\-\s/,;]+/).map(s => s.trim()).filter(Boolean)
+      : texto.split(/[\/,;]+/).map(s => s.trim()).filter(Boolean);
+
+    const codigosUnicos = [...new Set(codigos.map(c => c.toLowerCase()))];
     const itens = [];
-    for (const cod of codigos) {
+
+    for (const cod of codigosUnicos) {
       const im = ui.ims.find(i => i.codigo.trim().toLowerCase() === cod);
       if (im && im.itens.length) {
         for (const it of im.itens) {
           itens.push({
             imCodigo: im.codigo,
-            descricao: codigos.length > 1 ? `[${im.codigo}] ${it.descricao}` : it.descricao
+            descricao: codigosUnicos.length > 1 ? `[IM ${im.codigo}] ${it.descricao}` : it.descricao
           });
         }
       }
