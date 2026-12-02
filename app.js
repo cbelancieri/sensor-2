@@ -67,6 +67,7 @@ async function render() {
     else if (state.page === 'dashboard') await renderDashboard();
     else if (state.page === 'compras') await renderCompras();
     else if (state.page === 'pedidos') await PedidoUI.abrir();
+    else if (state.page === 'preventivas') await PreventivasUI.abrir();
   } catch (err) {
     showError(err.message);
     content.innerHTML = `<div class="empty-state">Não foi possível carregar os dados. Verifique a conexão com o Supabase.</div>`;
