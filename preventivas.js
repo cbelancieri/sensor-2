@@ -1307,7 +1307,7 @@ const PreventivasUI = (() => {
   // ============================================================
   // IMPRESSÃO INDIVIDUAL DA O.S. (Esqueleto MOD-1231-SP - image_877261.png)
   // ============================================================
-function resolverItensDasIMs(imCodigosRaw) {
+  function resolverItensDasIMs(imCodigosRaw) {
     const texto = String(imCodigosRaw || '').trim();
     if (!texto) return [];
 
@@ -1327,7 +1327,7 @@ function resolverItensDasIMs(imCodigosRaw) {
         for (const it of im.itens) {
           itens.push({
             imCodigo: im.codigo,
-            descricao: codigosUnicos.length > 1 ? `[IM ${im.codigo}] ${it.descricao}` : it.descricao
+            descricao: it.descricao
           });
         }
       }
@@ -1349,9 +1349,9 @@ function resolverItensDasIMs(imCodigosRaw) {
       const item = itensIM[idx];
       return `
         <tr>
-          <td class="c-item">${item ? idx + 1 : ''}</td>
-          <td class="c-exec">${item ? '☐' : ''}</td>
-          <td class="c-obs">${item ? esc(item.descricao) : ''}</td>
+          <td class="c-item">${item ? esc(item.descricao) : ''}</td>
+          <td class="c-exec"></td>
+          <td class="c-obs"></td>
         </tr>
       `;
     }).join('');
@@ -1413,9 +1413,9 @@ function resolverItensDasIMs(imCodigosRaw) {
 
   .ativ-table th { font-size: 11px; font-weight: 700; text-align: center; }
   .ativ-table td { height: 21px; font-size: 10.5px; }
-  .c-item { width: 8%; text-align: center; font-weight: 700; }
-  .c-exec { width: 10%; text-align: center; font-size: 13px; }
-  .c-obs { width: 82%; text-align: left; }
+  .c-item { width: 18%; text-align: center; font-weight: 700; }
+  .c-exec { width: 12%; text-align: center; font-size: 13px; }
+  .c-obs { width: 70%; text-align: left; }
 
   .pecas-table { margin-top: 8px; }
   .pecas-table th { font-size: 11px; font-weight: 700; text-align: center; }
