@@ -23,7 +23,7 @@ const PreventivasUI = (() => {
     { num: 12, curto: 'DEZ', nome: 'DEZEMBRO' }
   ];
 
-  // Legenda fiel à planilha (image_876819.png)
+  // Legenda fiel à planilha
   const STATUS_META = {
     programado: {
       label: 'Programado',
@@ -773,14 +773,14 @@ const PreventivasUI = (() => {
   }
 
   // ============================================================
-  // ABA 2: Programação Mensal (JANEIRO..DEZEMBRO -> Lista do mês + KPIs)
+  // ABA 2: Programação Mensal (JANEIRO..DEZEMBRO -> Lista do mês + KPIs + Relatório PCP)
   // ============================================================
   function renderMensal() {
     const body = document.getElementById('prev-body');
 
-    // Tela 2A: Seleção de mês (image_876838.png)
+    // Tela 2A: Seleção de mês
     if (!ui.mesSelecionado) {
-      // Colunas na mesma ordem visual da imagem (Jan-Jun à esquerda, Jul-Dez à direita)
+      // Colunas na mesma ordem visual (Jan-Jun à esquerda, Jul-Dez à direita)
       const pares = [0, 1, 2, 3, 4, 5].map(i => [MESES[i], MESES[i + 6]]);
       body.innerHTML = `
         <div class="card">
@@ -809,7 +809,7 @@ const PreventivasUI = (() => {
       return;
     }
 
-    // Tela 2B: Detalhe do mês selecionado (image_876b02.png)
+    // Tela 2B: Detalhe do mês selecionado
     const mesObj = MESES.find(m => m.num === ui.mesSelecionado);
     const eqMap = new Map(ui.equipamentos.map(e => [e.id, e]));
     const registros = ui.cronograma
@@ -829,7 +829,10 @@ const PreventivasUI = (() => {
           <button type="button" class="btn-secondary" id="pm-mes-voltar">← Voltar aos meses</button>
           <h2 style="margin:0; font-size:18px;">${mesObj.nome} / ${ui.ano}</h2>
         </div>
-        <button type="button" class="btn-primary" id="pm-salvar-lote">Salvar alterações de datas/execução</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" id="pm-relatorio-pcp" ${registros.length === 0 ? 'disabled' : ''}>Relatório PCP</button>
+          <button type="button" class="btn-primary" id="pm-salvar-lote">Salvar alterações de datas/execução</button>
+        </div>
       </div>
 
       <div class="prev-mensal-kpis">
@@ -902,6 +905,18 @@ const PreventivasUI = (() => {
       renderMensal();
     });
 
+    document.getElementById('pm-relatorio-pcp')?.addEventListener('click', () => {
+      const listaAtualizada = registros.map(r => {
+        const tr = body.querySelector(`[data-mes-row="${r.id}"]`);
+        return {
+          ...r,
+          data_programada: tr?.querySelector('[data-campo="data_programada"]')?.value || r.data_programada || null,
+          turno: tr?.querySelector('[data-campo="turno"]')?.value ?? r.turno ?? ''
+        };
+      });
+      imprimirRelatorioPCP(mesObj, ui.ano, listaAtualizada);
+    });
+
     body.querySelectorAll('[data-editar-celula]').forEach(btn => {
       btn.addEventListener('click', () => abrirModalCelula(Number(btn.dataset.editarCelula), ui.mesSelecionado));
     });
@@ -948,6 +963,176 @@ const PreventivasUI = (() => {
         btn.textContent = 'Salvar alterações de datas/execução';
       }
     });
+  }
+
+  // ============================================================
+  // RELATÓRIO DE CONFIRMAÇÃO DE PROGRAMAÇÃO PARA O PCP
+  // ============================================================
+  function corFundoSetorRelatorio(setorNome) {
+    const s = String(setorNome || '').toUpperCase().trim();
+    if (s === 'EMPASTE' || s === 'MOINHO') return '#ddd9c4';
+    if (s === 'MONTAGEM') return '#d9e1f2';
+    if (s === 'ACABAMENTO') return '#e2efda';
+    if (s === 'CARGA') return '#e4dfec';
+    if (s === 'FUNDIÇÃO' || s === 'SUPORTE') return '#ededed';
+    if (s === 'LABORATORIO') return '#fce4d6';
+    return '#f2f4f8';
+  }
+
+  function formatarSugestaoEletrica(reg) {
+    const dataBr = reg.data_programada ? formatarDataBr(reg.data_programada) : '';
+    const turnoLetra = String(reg.turno || '').replace(/^TURNO\s+/i, '').trim();
+    if (dataBr && turnoLetra) return `${dataBr} - ${turnoLetra}`;
+    if (dataBr) return dataBr;
+    if (turnoLetra) return turnoLetra;
+    return '';
+  }
+
+  function imprimirRelatorioPCP(mesObj, ano, registros) {
+    const aba = window.open('', '_blank');
+    if (!aba) {
+      showError('Permita a abertura de pop-ups/novas abas para gerar o Relatório PCP.');
+      return;
+    }
+    aba.opener = null;
+
+    const itens = registros.filter(r => r.status !== 'cancelado');
+    const totalHoras = itens.reduce((soma, r) => soma + (Number(r.eq.tempo_horas) || 0), 0);
+
+    const linhasHtml = itens.map((r, idx) => {
+      const setorRaw = nomeSetor(r.eq.setor_id);
+      const setorBg = corFundoSetorRelatorio(setorRaw);
+      const sugestao = formatarSugestaoEletrica(r);
+      return `
+        <tr>
+          <td class="c-seq">${idx + 1}</td>
+          <td class="c-maq">${esc(r.eq.nome)}</td>
+          <td class="c-tag">${esc(r.eq.numero_tag || '')}</td>
+          <td class="c-setor" style="background:${setorBg};">${esc(setorLinhaLabel(r.eq))}</td>
+          <td class="c-sug">${esc(sugestao)}</td>
+          <td class="c-hrs">${Number(r.eq.tempo_horas || 0)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    aba.document.open();
+    aba.document.write(`<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatório PCP - Preventivas ${esc(mesObj.nome)}/${ano}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Calibri, Arial, Helvetica, sans-serif; color: #000; margin: 14px; font-size: 11px; }
+  .no-print { margin-bottom: 12px; display: flex; gap: 8px; }
+  .no-print button {
+    background: #2563eb; color: #fff; border: 0; border-radius: 6px;
+    padding: 9px 16px; font-weight: 700; cursor: pointer;
+  }
+  .sheet { width: 100%; max-width: 900px; margin: 0 auto; }
+
+  .rel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1.5px solid #000; border-bottom: 0; padding: 8px 12px; background: #fff;
+  }
+  .logo-tudor {
+    font-weight: 900; font-size: 24px; letter-spacing: -1px; color: #d31118;
+    line-height: 1; font-family: Impact, Arial Black, sans-serif;
+  }
+  .logo-tudor small {
+    display: block; font-size: 8px; color: #111; font-family: Arial, sans-serif;
+    letter-spacing: 0.5px; text-align: right;
+  }
+  .rel-title {
+    flex: 1; text-align: center;
+  }
+  .rel-title h1 {
+    margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.3px;
+  }
+  .rel-title .sub {
+    margin-top: 2px; font-size: 11.5px; font-weight: 700; color: #1e293b;
+  }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td {
+    border: 1px solid #000; padding: 4px 6px; vertical-align: middle;
+    overflow-wrap: anywhere; text-align: center;
+  }
+  thead th {
+    background: #fff; font-weight: 800; font-size: 11px; height: 38px; line-height: 1.2;
+  }
+  tbody td {
+    height: 22px; font-size: 11.5px; font-weight: 500;
+  }
+  .c-seq { width: 6%; font-weight: 700; }
+  .c-maq { width: 41%; }
+  .c-tag { width: 6%; }
+  .c-setor { width: 22%; }
+  .c-sug { width: 15%; }
+  .c-hrs { width: 10%; }
+
+  tfoot td {
+    font-weight: 800; font-size: 11.5px; background: #f1f5f9; height: 24px;
+  }
+
+  .rel-footer {
+    margin-top: 10px; display: flex; justify-content: space-between; font-size: 10.5px; color: #334155;
+  }
+
+  @page { size: A4 portrait; margin: 8mm; }
+  @media print {
+    body { margin: 0; }
+    .no-print { display: none; }
+    .c-setor, tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+  <div class="no-print">
+    <button type="button" id="btn-print-pcp">Imprimir / Salvar PDF</button>
+  </div>
+
+  <div class="sheet">
+    <div class="rel-header">
+      <div class="logo-tudor">TUDOR<small>Baterias</small></div>
+      <div class="rel-title">
+        <h1>PROGRAMAÇÃO DE MANUTENÇÃO PREVENTIVA ELÉTRICA — CONFIRMAÇÃO PCP</h1>
+        <div class="sub">PERÍODO: ${esc(mesObj.nome)} / ${ano}</div>
+      </div>
+      <div style="width:68px;"></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="c-seq">Nº</th>
+          <th class="c-maq">MÁQUINA/EQUIPAMENTO</th>
+          <th class="c-tag">Nº</th>
+          <th class="c-setor">SETOR</th>
+          <th class="c-sug">SUGESTÃO ELÉTRICA</th>
+          <th class="c-hrs">TEMPO<br>PREVISTO<br>EM<br>HORAS</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${linhasHtml}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5" style="text-align:right; padding-right:10px;">TOTAL (${itens.length} PREVENTIVA${itens.length === 1 ? '' : 'S'}):</td>
+          <td>${totalHoras}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="rel-footer">
+      <span>Emitido em: ${formatarDataBr(new Date().toISOString())}</span>
+      <span>Confirmação PCP: ____________________________________ Data: ____/____/______</span>
+    </div>
+  </div>
+</body>
+</html>`);
+    aba.document.close();
+    aba.document.getElementById('btn-print-pcp').addEventListener('click', () => aba.print());
   }
 
   // ============================================================
@@ -1305,7 +1490,7 @@ const PreventivasUI = (() => {
   }
 
   // ============================================================
-  // IMPRESSÃO INDIVIDUAL DA O.S. (Esqueleto MOD-1231-SP - image_877261.png)
+  // IMPRESSÃO INDIVIDUAL DA O.S. (Esqueleto MOD-1231-SP)
   // ============================================================
   function resolverItensDasIMs(imCodigosRaw) {
     const texto = String(imCodigosRaw || '').trim();
