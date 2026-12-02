@@ -126,31 +126,122 @@ const PreventivasUI = (() => {
       }
       .prev-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
 
-      /* Tabela Cronograma Anual */
-      .prev-crono-wrap { overflow:auto; max-height:calc(100vh - 280px); border:1px solid var(--border); border-radius:8px; background:#fff; }
-      .prev-crono-table { width:100%; border-collapse:collapse; font-size:12px; }
+      /* Tabela Cronograma Anual — ajustada para caber mais colunas e evitar bugs de sticky */
+      .prev-crono-wrap {
+        overflow:auto;
+        max-height:calc(100vh - 250px);
+        border:1px solid var(--border);
+        border-radius:8px;
+        background:#fff;
+        position:relative;
+      }
+      .prev-crono-table {
+        width:100%;
+        border-collapse:separate;
+        border-spacing:0;
+        font-size:11.5px;
+        --prev-row-bg:#ffffff;
+        --prev-hdr-h1:28px;
+      }
       .prev-crono-table th, .prev-crono-table td {
-        border:1px solid #cbd5e1; padding:6px 8px; text-align:center; white-space:nowrap;
+        border-right:1px solid #cbd5e1;
+        border-bottom:1px solid #cbd5e1;
+        padding:4px 5px;
+        text-align:center;
+        white-space:nowrap;
       }
       .prev-crono-table thead th {
-        background:#1e293b; color:#fff; position:sticky; top:0; z-index:4; font-size:11px;
+        background:#1e293b;
+        color:#fff;
+        position:sticky;
+        top:0;
+        z-index:5;
+        font-size:10.5px;
+        height:var(--prev-hdr-h1);
       }
       .prev-crono-table thead tr:nth-child(2) th {
-        top:29px; background:#334155; color:#f8fafc; font-size:10px;
+        top:var(--prev-hdr-h1);
+        background:#334155;
+        color:#fca5a5;
+        font-size:9.5px;
+        height:22px;
+        z-index:6;
       }
+
+      /* Primeira coluna fixa à esquerda com fundo sólido para não vazar conteúdo */
       .prev-crono-table td.col-equip {
-        text-align:left; font-weight:600; min-width:230px; position:sticky; left:0; background:#fff; z-index:2;
+        text-align:left;
+        font-weight:600;
+        min-width:175px;
+        max-width:220px;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        position:sticky;
+        left:0;
+        background:var(--prev-row-bg);
+        z-index:3;
+        box-shadow:2px 0 4px rgba(15, 23, 42, 0.06);
       }
-      .prev-crono-table thead th.col-equip { left:0; z-index:6; text-align:left; }
+      .prev-crono-table thead th.col-equip {
+        left:0;
+        z-index:8;
+        text-align:left;
+        background:#1e293b;
+        min-width:175px;
+        max-width:220px;
+      }
+      .prev-crono-table tbody tr > td {
+        background:var(--prev-row-bg);
+      }
+
+      /* Colunas de meses compactas para mostrar JAN..DEZ na tela */
       .prev-crono-cell {
-        min-width:64px; height:32px; cursor:pointer; font-weight:700; font-size:10.5px;
-        transition:filter .12s; user-select:none;
+        min-width:38px;
+        width:38px;
+        height:28px;
+        padding:3px 2px !important;
+        cursor:pointer;
+        font-weight:700;
+        font-size:10px;
+        transition:filter .12s;
+        user-select:none;
       }
-      .prev-crono-cell:hover { filter:brightness(0.93); outline:2px solid #2563eb; outline-offset:-2px; }
-      .prev-crono-cell.vazia { background:#fff; color:#94a3b8; font-weight:400; }
-      .prev-crono-total td { background:#d9ead3; font-weight:700; font-size:13px; color:#111827; }
-      .prev-crono-exec td { background:#92d050; font-weight:700; font-size:12px; color:#111827; }
-      .prev-crono-pend td { background:#cbd5e1; font-weight:700; font-size:12px; color:#1e293b; }
+      .prev-crono-cell:hover { filter:brightness(0.94); outline:2px solid #2563eb; outline-offset:-2px; }
+      .prev-crono-cell.vazia { background:var(--prev-row-bg) !important; color:#64748b; font-weight:500; }
+
+      /* Tons leves por setor (inspirados na escala de cores de referência) */
+      .prev-crono-table tbody tr[data-setor="EMPASTE"],
+      .prev-crono-table tbody tr[data-setor="MOINHO"] {
+        --prev-row-bg:#eef2e6; /* verde-oliva suave */
+      }
+      .prev-crono-table tbody tr[data-setor="MONTAGEM"] {
+        --prev-row-bg:#e8f1fa; /* azul suave */
+      }
+      .prev-crono-table tbody tr[data-setor="ACABAMENTO"] {
+        --prev-row-bg:#e8f6ec; /* verde suave */
+      }
+      .prev-crono-table tbody tr[data-setor="CARGA"] {
+        --prev-row-bg:#efeaf8; /* lilás/roxo suave */
+      }
+      .prev-crono-table tbody tr[data-setor="FUNDIÇÃO"],
+      .prev-crono-table tbody tr[data-setor="SUPORTE"] {
+        --prev-row-bg:#f1f3f5; /* cinza-chumbo leve */
+      }
+      .prev-crono-table tbody tr[data-setor="LABORATORIO"] {
+        --prev-row-bg:#fdecec; /* vermelho/coral pastel */
+      }
+      .prev-crono-table tbody tr[data-setor="NOBREAKS"],
+      .prev-crono-table tbody tr[data-setor="SALA CARREGADORES Nº01"],
+      .prev-crono-table tbody tr[data-setor="SALA CARREGADORES Nº02"],
+      .prev-crono-table tbody tr[data-setor="SPDA"],
+      .prev-crono-table tbody tr[data-setor="SESMT"] {
+        --prev-row-bg:#f8fafc; /* neutro claro */
+      }
+
+      /* Rodapé de totais */
+      .prev-crono-total td { background:#d9ead3; font-weight:700; font-size:12px; color:#111827; position:sticky; bottom:44px; z-index:4; }
+      .prev-crono-exec td { background:#92d050; font-weight:700; font-size:11.5px; color:#111827; position:sticky; bottom:22px; z-index:4; }
+      .prev-crono-pend td { background:#cbd5e1; font-weight:700; font-size:11.5px; color:#1e293b; position:sticky; bottom:0; z-index:4; }
 
       /* Legenda */
       .prev-legenda-grid {
@@ -386,7 +477,7 @@ const PreventivasUI = (() => {
                 const regsEq = ui.cronograma.filter(c => c.equipamento_id === eq.id && c.status !== 'cancelado');
                 const tempoAno = (Number(eq.tempo_horas) || 0) * regsEq.length;
                 return `
-                  <tr>
+                  <tr data-setor="${esc(nomeSetor(eq.setor_id))}">
                     <td class="col-equip">${esc(eq.nome)}</td>
                     <td>${esc(eq.numero_tag || '—')}</td>
                     <td style="text-align:left;">${esc(setorLinhaLabel(eq))}</td>
